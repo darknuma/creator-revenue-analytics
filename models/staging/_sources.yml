@@ -1,0 +1,40 @@
+version: 2
+
+# Raw files land as all-VARCHAR, like many real loaders. Casting is your job in staging.
+sources:
+  - name: crm
+    description: HubSpot-style CRM export (sales team's system of record)
+    meta:
+      external_location: "read_csv('data/raw/crm/{name}.csv', all_varchar=true, header=true)"
+    tables:
+      - name: owners
+      - name: accounts
+      - name: contacts
+      - name: deals
+      - name: deal_stage_history
+        description: One row per stage change event. Append-only from the loader.
+
+  - name: billing
+    description: Stripe-style billing export. Timestamps are epoch seconds; money is in cents.
+    meta:
+      external_location: "read_csv('data/raw/billing/{name}.csv', all_varchar=true, header=true)"
+    tables:
+      - name: customers
+      - name: subscriptions
+      - name: invoices
+
+  - name: commerce
+    description: Creator storefront (digital products, paid newsletters, tips).
+    meta:
+      external_location: "read_csv('data/raw/commerce/{name}.csv', all_varchar=true, header=true)"
+    tables:
+      - name: products
+      - name: orders
+        description: Order webhooks. Can be re-delivered.
+
+  - name: reference
+    meta:
+      external_location: "read_csv('data/raw/reference/{name}.csv', all_varchar=true, header=true)"
+    tables:
+      - name: fx_rates
+      - name: sales_targets

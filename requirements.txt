@@ -1,0 +1,4 @@
+dbt-duckdb>=1.8,<2.0
+faker>=24
+sqlfluff>=3.0
+sqlfluff-templater-dbt>=3.0

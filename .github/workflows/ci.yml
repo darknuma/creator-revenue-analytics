@@ -1,0 +1,20 @@
+# Starter CI. Level 5 asks you to turn this into proper Slim CI (state:modified+ with deferral).
+name: dbt CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python scripts/generate_data.py --scale 0.2
+      - run: dbt deps --profiles-dir .
+      - run: dbt build --profiles-dir .
+      # - run: sqlfluff lint models   # turn on in Level 5
