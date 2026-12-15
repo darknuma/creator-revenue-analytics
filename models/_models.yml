@@ -1,0 +1,304 @@
+version: 2
+models:
+- name: int_accounts_deduped
+  description: 'Grain: one source account ID mapped to one canonical account. Smallest
+    source ID wins; blank domains never merge.'
+  columns:
+  - name: account_id
+    data_tests:
+    - unique
+    - not_null
+- name: int_contacts_deduped
+  description: 'Grain: one source contact ID mapped to one canonical contact. Lowercase
+    trimmed email; blanks never merge.'
+  columns:
+  - name: contact_id
+    data_tests:
+    - unique
+    - not_null
+- name: int_billing_customer_to_account
+  description: 'Grain: one billing customer with at most one canonical account. Valid
+    metadata wins; non-generic domain is fallback.'
+  columns:
+  - name: customer_id
+    data_tests:
+    - unique
+    - not_null
+- name: int_deal_stage_spells
+  description: 'Grain: one distinct stage visit per deal. Half-open [entered_at, exited_at);
+    returns create a new visit.'
+  columns:
+  - name: stage_spell_id
+    data_tests:
+    - unique
+    - not_null
+  - name: days_in_stage
+    data_tests:
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 0
+          max_value: 10000
+- name: int_fx_rates_daily
+  description: 'Grain: one calendar date per currency through as_of_date; forward-fill
+    only, USD = 1.'
+  columns:
+  - name: fx_rate_id
+    data_tests:
+    - unique
+    - not_null
+  - name: usd_per_unit
+    data_tests:
+    - not_null
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 1.0e-06
+          max_value: 1000
+- name: dim_accounts
+  description: 'Grain: one canonical CRM account; current segment and owner.'
+  columns:
+  - name: account_id
+    data_tests:
+    - unique
+    - not_null
+- name: dim_owners
+  description: 'Grain: one owner including inactive reps.'
+  columns:
+  - name: owner_id
+    data_tests:
+    - unique
+    - not_null
+- name: fct_deals
+  description: 'Grain: one non-deleted deal created by as_of_date. Close-date USD
+    for closed deals; as-of USD for open deals. Missing amounts remain NULL.'
+  columns:
+  - name: deal_id
+    data_tests:
+    - unique
+    - not_null
+  - name: canonical_account_id
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_accounts')
+          field: account_id
+- name: fct_pipeline_daily
+  description: 'Grain: one open deal per UTC end-of-day. Historical stage with current
+    amount, owner, segment and deletion state. Stock, not additive across time.'
+  columns:
+  - name: pipeline_day_id
+    data_tests:
+    - unique
+    - not_null
+- name: fct_funnel_conversion
+  description: 'Grain: one deal creation month, current segment and adjacent stage
+    transition. Distinct deals, actual visits; no inferred skipped steps. Recent cohorts
+    are censored.'
+  columns:
+  - name: funnel_id
+    data_tests:
+    - unique
+    - not_null
+  - name: conversion_rate
+    data_tests:
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 0
+          max_value: 1
+- name: fct_rep_attainment
+  description: 'Grain: one rep/calendar year/quarter present in targets or bookings;
+    NULL owner preserved. Missing targets stay NULL; bookings with missing amount
+    are counted separately.'
+  columns:
+  - name: attainment_id
+    data_tests:
+    - unique
+    - not_null
+- name: fct_orders
+  description: 'Grain: one order with latest delivery. Completed less fees; refunded
+    and disputed conservatively retain fees as a loss. No partial refund field is
+    available.'
+  columns:
+  - name: order_id
+    data_tests:
+    - unique
+    - not_null
+  - name: net_revenue_usd
+    data_tests:
+    - not_null
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: -10000
+          max_value: 1000000
+- name: fct_mrr_monthly
+  description: 'Grain: one customer per completed UTC month-end, including zero balances
+    after cancellation. Annual amount / 12 * quantity. Contract MRR, not cash collection.'
+  columns:
+  - name: customer_month_id
+    data_tests:
+    - unique
+    - not_null
+  - name: mrr_usd
+    data_tests:
+    - not_null
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 0
+          max_value: 1000000
+- name: fct_mrr_movements
+  description: 'Grain: one customer per completed month, compared to previous month.
+    USD expansion/contraction includes FX; signed waterfall components. NRR excludes
+    new and reactivation.'
+  columns:
+  - name: customer_month_id
+    data_tests:
+    - unique
+    - not_null
+    entity:
+      type: primary
+      name: mrr_movements
+  - name: month_start
+    granularity: day
+    dimension:
+      type: time
+  semantic_model:
+    enabled: true
+  agg_time_dimension: month_start
+  metrics:
+  - name: opening_mrr
+    type: simple
+    label: Opening Mrr
+    agg: sum
+    expr: previous_mrr_usd
+    non_additive_dimension:
+      name: month_start
+      window_agg: max
+  - name: retained_mrr
+    type: simple
+    label: Retained Mrr
+    agg: sum
+    expr: retained_mrr_usd
+    non_additive_dimension:
+      name: month_start
+      window_agg: max
+- name: fct_deal_revenue_reconciliation
+  description: 'Grain: one won deal. Post-close invoices within one year, cut off
+    at next win to prevent double attribution; account-based proxy, not contractual
+    deal attribution. Refunded and void invoices excluded.'
+  columns:
+  - name: deal_id
+    data_tests:
+    - unique
+    - not_null
+- name: fct_pipeline_coverage_daily
+  description: 'Grain: one owner/day, including unassigned (-1). Pipeline coverage
+    uses owners with targets; remaining target floors at zero. Daily stock, not additive
+    over dates.'
+  columns:
+  - name: coverage_id
+    data_tests:
+    - unique
+    - not_null
+    entity:
+      type: primary
+      name: pipeline_coverage_daily
+  - name: pipeline_date
+    granularity: day
+    dimension:
+      type: time
+  semantic_model:
+    enabled: true
+  agg_time_dimension: pipeline_date
+  metrics:
+  - name: open_pipeline
+    type: simple
+    label: Open Pipeline
+    agg: sum
+    expr: targeted_pipeline_usd
+    non_additive_dimension:
+      name: pipeline_date
+      window_agg: max
+  - name: remaining_target
+    type: simple
+    label: Remaining Target
+    agg: sum
+    expr: remaining_target_usd
+    non_additive_dimension:
+      name: pipeline_date
+      window_agg: max
+- name: metric_sales_outcomes
+  description: 'Grain: one closed deal; denominator for win rate includes won and
+    lost only.'
+  columns:
+  - name: deal_id
+    data_tests:
+    - unique
+    - not_null
+    entity:
+      type: primary
+      name: sales_outcomes
+  - name: closed_date
+    granularity: day
+    dimension:
+      type: time
+  semantic_model:
+    enabled: true
+  agg_time_dimension: closed_date
+  metrics:
+  - name: closed_deals
+    type: simple
+    label: Closed Deals
+    agg: sum
+    expr: closed_count
+  - name: won_deals
+    type: simple
+    label: Won Deals
+    agg: sum
+    expr: won_count
+  - name: average_sales_cycle
+    type: simple
+    label: Average Sales Cycle
+    agg: average
+    expr: days_to_close
+- name: metric_time_spine
+  description: 'Grain: one UTC calendar date; MetricFlow time spine.'
+  columns:
+  - name: date_day
+    data_tests:
+    - unique
+    - not_null
+    granularity: day
+  time_spine:
+    standard_granularity_column: date_day
+- name: dim_owner_history
+  description: 'Grain: one observed owner version. Check snapshot of team/active state;
+    valid_from is observation time, not invented historical business time.'
+  columns:
+  - name: owner_version_id
+    data_tests:
+    - unique
+    - not_null
+- name: fct_deal_owner_team
+  description: 'Grain: one deal, with owner team observed at close if available. NULL
+    historical team is intentional before snapshot observation began.'
+  columns:
+  - name: deal_id
+    data_tests:
+    - unique
+    - not_null
+metrics:
+- name: win_rate
+  type: ratio
+  label: Closed opportunity win rate
+  numerator: won_deals
+  denominator: closed_deals
+- name: pipeline_coverage
+  type: ratio
+  label: Open pipeline over remaining target
+  numerator: open_pipeline
+  denominator: remaining_target
+- name: net_revenue_retention
+  type: ratio
+  label: NRR excluding new and reactivation
+  numerator: retained_mrr
+  denominator: opening_mrr

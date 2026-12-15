@@ -1,0 +1,16 @@
+version: 2
+models:
+- name: stg_reference__fx_rates
+  description: 'Grain: one row per fx_rate_id. Source-level normalization only.'
+  columns:
+  - name: fx_rate_id
+    data_tests:
+    - unique
+    - not_null
+- name: stg_reference__sales_targets
+  description: 'Grain: one row per target_id. Source-level normalization only.'
+  columns:
+  - name: target_id
+    data_tests:
+    - unique
+    - not_null

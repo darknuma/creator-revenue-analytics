@@ -1,0 +1,12 @@
+{
+  "warehouse": {
+    "success": 132
+  },
+  "data_tests": 98,
+  "unit_tests": 3,
+  "dashboard_strict_build": "passed after date-filter change",
+  "dashboard_browser": "pending; last pre-fix run showed loading states; approval-review usage limit prevented follow-up",
+  "publication": "pending blog destination",
+  "cloud_migration": "static translation only",
+  "pre_commit": "configured, not executed"
+}

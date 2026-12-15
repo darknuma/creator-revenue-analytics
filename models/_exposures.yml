@@ -1,0 +1,16 @@
+version: 2
+exposures:
+- name: sales_leader_dashboard
+  label: Creator revenue leadership
+  type: dashboard
+  maturity: medium
+  url: http://127.0.0.1:3001
+  description: Local Evidence dashboard with pipeline, funnel, attainment and assumption-based
+    forecast.
+  depends_on:
+  - ref('fct_pipeline_daily')
+  - ref('fct_funnel_conversion')
+  - ref('fct_rep_attainment')
+  - ref('fct_pipeline_coverage_daily')
+  owner:
+    name: Emmanuel Aminu

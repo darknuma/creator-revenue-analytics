@@ -1,0 +1,18 @@
+{
+  "scope": "Static SQLGlot transpilation of compiled project models. No BigQuery/Snowflake execution or credentials.",
+  "dialects": {
+    "bigquery": {
+      "translated_models": 31,
+      "failed_models": [
+        {
+          "model": "fct_mrr_movements",
+          "error": "'NULLS LAST' translation not supported in window function MAX"
+        }
+      ]
+    },
+    "snowflake": {
+      "translated_models": 32,
+      "failed_models": []
+    }
+  }
+}

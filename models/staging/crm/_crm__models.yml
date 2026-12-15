@@ -1,21 +1,59 @@
 version: 2
-
 models:
-  - name: stg_crm__deals
-    description: One row per CRM deal, cast and cleaned. Includes soft-deleted deals (filter downstream).
-    columns:
-      - name: deal_id
-        description: Primary key.
-        data_tests:
-          - unique
-          - not_null
-      - name: deal_stage
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ['lead', 'qualified', 'demo', 'proposal', 'negotiation', 'closed_won', 'closed_lost']
-      - name: currency_code
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ['USD', 'GBP', 'EUR']
+- name: stg_crm__owners
+  description: 'Grain: one row per owner_id. Source-level normalization only.'
+  columns:
+  - name: owner_id
+    data_tests:
+    - unique
+    - not_null
+- name: stg_crm__accounts
+  description: 'Grain: one row per account_id. Source-level normalization only.'
+  columns:
+  - name: account_id
+    data_tests:
+    - unique
+    - not_null
+- name: stg_crm__contacts
+  description: 'Grain: one row per contact_id. Source-level normalization only.'
+  columns:
+  - name: contact_id
+    data_tests:
+    - unique
+    - not_null
+- name: stg_crm__deal_stage_history
+  description: 'Grain: one row per history_id. Source-level normalization only.'
+  columns:
+  - name: history_id
+    data_tests:
+    - unique
+    - not_null
+- name: stg_crm__deals
+  description: One row per CRM deal, cast and cleaned. Includes soft-deleted deals
+    (filter downstream).
+  columns:
+  - name: deal_id
+    description: Primary key.
+    data_tests:
+    - unique
+    - not_null
+  - name: deal_stage
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - lead
+          - qualified
+          - demo
+          - proposal
+          - negotiation
+          - closed_won
+          - closed_lost
+  - name: currency_code
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - USD
+          - GBP
+          - EUR

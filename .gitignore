@@ -6,3 +6,10 @@ logs/
 data/raw/
 .venv/
 .user.yml
+node_modules/
+dashboard/.evidence/
+dashboard/build/
+dashboard/.svelte-kit/
+dashboard/sources/revenue/*.csv
+.ci-baseline/
+__pycache__/

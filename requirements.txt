@@ -2,3 +2,8 @@ dbt-duckdb>=1.8,<2.0
 faker>=24
 sqlfluff>=3.0
 sqlfluff-templater-dbt>=3.0
+pandas>=2.0
+numpy>=2.0
+# Semantic YAML below uses the dbt 1.12 specification.
+dbt-core>=1.12,<1.13
+duckdb>=2.0,<2.1
