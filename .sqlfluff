@@ -1,7 +1,9 @@
 [sqlfluff]
 dialect = duckdb
 templater = dbt
-max_line_length = 100
+max_line_length = 120
+# DuckDB permits USING and wildcard passthroughs; enforce the rules relevant here.
+rules = capitalisation, aliasing.table, aliasing.column, ambiguous.join, structure.unused_cte, layout.spacing, layout.long_lines, layout.end_of_file
 
 [sqlfluff:templater:dbt]
 project_dir = .

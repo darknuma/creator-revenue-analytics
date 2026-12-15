@@ -1,0 +1,4 @@
+-r requirements.txt
+pre-commit>=4,<5
+# Optional static cloud SQL translation experiment.
+sqlglot>=25

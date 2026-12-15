@@ -1,0 +1,16 @@
+import {chromium} from 'playwright-core';
+const browser=await chromium.launch({headless:true,executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+const page=await browser.newPage();
+const requests=new Set();
+page.on('console',m=>console.log('CONSOLE',m.type(),m.text().slice(0,500)));
+page.on('pageerror',e=>console.log('ERROR',e.message));
+page.on('request',r=>requests.add(r.url()));
+page.on('requestfinished',r=>requests.delete(r.url()));
+page.on('requestfailed',r=>{requests.delete(r.url());console.log('FAIL',r.url(),r.failure())});
+page.on('worker',w=>console.log('WORKER',w.url()));
+await page.goto('http://127.0.0.1:3001',{waitUntil:'networkidle'});
+await page.getByRole('combobox',{name:'Pipeline date',exact:true}).click();
+console.log('SNAPSHOT',await page.locator('body').ariaSnapshot());
+console.log('PENDING',[...requests]);
+await page.screenshot({path:'../docs/images/dashboard-debug.png'});
+await browser.close();

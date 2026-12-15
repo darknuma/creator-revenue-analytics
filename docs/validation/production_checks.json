@@ -1,0 +1,20 @@
+{
+  "incremental": {
+    "appended_deliveries": 5,
+    "late_updates_applied": 3,
+    "new_order_applied": true,
+    "equal_timestamp_tie_checked": true,
+    "idempotent": true,
+    "full_refresh_differing_rows": 0
+  },
+  "snapshot": {
+    "before_versions": 2600,
+    "after_versions": 3120,
+    "active_versions": 520,
+    "expired_versions": 2600,
+    "multiple_active_ids": 0,
+    "second_seed": 7,
+    "second_scale": 0.2,
+    "unchanged_replay_idempotent": true
+  }
+}

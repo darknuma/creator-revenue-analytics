@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({headless:true, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+const page=await browser.newPage({viewport:{width:1440,height:1000}});
+page.on('pageerror',e=>console.log('PAGE_ERROR',e.message));
+page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE',m.text())});
+page.on('requestfailed',r=>console.log('REQUEST_FAILED',r.url(),r.failure()));
+await page.goto('http://127.0.0.1:3001',{waitUntil:'networkidle'});
+await page.getByText('Loading...', {exact:false}).first().waitFor({state:'hidden',timeout:30000}).catch(e=>console.log('LOADING_TIMEOUT'));
+console.log((await page.locator('body').innerText()).slice(0,6500));
+console.log(await page.getByRole('combobox').evaluateAll(els=>els.map(e=>({text:e.textContent,aria:e.getAttribute('aria-label'),id:e.id}))));
+await page.screenshot({path:'../docs/images/dashboard.png',fullPage:true});
+await browser.close();

@@ -1,8 +1,9 @@
-# Kept in the repo so `dbt build` works out of the box. Run dbt from the project root.
 creator_revenue:
   target: dev
   outputs:
     dev:
       type: duckdb
-      path: creator_revenue.duckdb
+      path: "{{ env_var('DBT_DATABASE_PATH', 'creator_revenue.duckdb') }}"
       threads: 4
+      settings:
+        TimeZone: UTC

@@ -1,0 +1,181 @@
+{
+  "manual_checks": {
+    "deal": {
+      "deal_id": "deal_00013",
+      "amount_local": "11696.73",
+      "currency": "EUR",
+      "close_date": "2024-03-01",
+      "rate": "1.07608",
+      "raw_expected_usd": "12586.6172184",
+      "mart_usd": "12586.6172184000"
+    },
+    "order": {
+      "order_id": "ord_0000003",
+      "gross_cents": "900",
+      "fee_cents": "62",
+      "rate": "1.11295",
+      "raw_expected_usd": "9.3265210",
+      "mart_usd": "9.326521000000001"
+    },
+    "mrr": {
+      "customer_id": "cus_000113",
+      "annual_amount_cents": "59000",
+      "quantity": "5",
+      "raw_expected_usd": "299.8306250000000000000000000",
+      "mart_usd": "299.830625"
+    }
+  },
+  "summaries": {
+    "identity": {
+      "sql": "select match_method,count(*) as customers from intermediate.int_billing_customer_to_account group by 1 order by 1",
+      "rows": [
+        {
+          "match_method": "domain",
+          "customers": 147
+        },
+        {
+          "match_method": "metadata",
+          "customers": 198
+        },
+        {
+          "match_method": "unmatched",
+          "customers": 2609
+        }
+      ]
+    },
+    "accounts": {
+      "sql": "select count(*) as canonical_accounts from marts.dim_accounts",
+      "rows": [
+        {
+          "canonical_accounts": 1400
+        }
+      ]
+    },
+    "deals": {
+      "sql": "select count(*) as non_deleted_deals,count(*) filter(where ever_went_backwards) as backward_deals,count(*) filter(where is_amount_missing) as missing_amounts from marts.fct_deals",
+      "rows": [
+        {
+          "non_deleted_deals": 2546,
+          "backward_deals": 92,
+          "missing_amounts": 9
+        }
+      ]
+    },
+    "pipeline_march": {
+      "sql": "select stage,count(*) as deals,round(sum(amount_usd),2) as usd from marts.fct_pipeline_daily where pipeline_date=date '2026-03-01' group by stage order by stage",
+      "rows": [
+        {
+          "stage": "demo",
+          "deals": 82,
+          "usd": "1732557.38"
+        },
+        {
+          "stage": "lead",
+          "deals": 96,
+          "usd": "1756671.37"
+        },
+        {
+          "stage": "negotiation",
+          "deals": 43,
+          "usd": "682714.65"
+        },
+        {
+          "stage": "proposal",
+          "deals": 52,
+          "usd": "855659.07"
+        },
+        {
+          "stage": "qualified",
+          "deals": 61,
+          "usd": "1175231.10"
+        }
+      ]
+    },
+    "pipeline_rows": {
+      "sql": "select count(*) as rows from marts.fct_pipeline_daily",
+      "rows": [
+        {
+          "rows": 258324
+        }
+      ]
+    },
+    "reconciliation": {
+      "sql": "select count(*) as won_deals,count(*) filter(where matched_customers>0) as with_account_billing_link,count(*) filter(where attributed_invoice_count>0) as with_post_close_invoices,count(*) filter(where has_complete_year) as with_complete_year,round(sum(crm_amount_usd) filter(where has_complete_year and attributed_invoice_count>0 and crm_amount_usd is not null),2) as mature_matched_crm_usd,round(sum(first_year_billed_usd) filter(where has_complete_year and attributed_invoice_count>0 and crm_amount_usd is not null),2) as mature_matched_billed_usd from marts.fct_deal_revenue_reconciliation",
+      "rows": [
+        {
+          "won_deals": 441,
+          "with_account_billing_link": 365,
+          "with_post_close_invoices": 238,
+          "with_complete_year": 285,
+          "mature_matched_crm_usd": "3435807.63",
+          "mature_matched_billed_usd": 125947.83
+        }
+      ]
+    },
+    "mrr_latest": {
+      "sql": "select month_start,round(sum(mrr_usd),2) as mrr_usd,round(sum(previous_mrr_usd),2) as opening_mrr,round(sum(new_mrr),2) as new_mrr,round(sum(expansion_mrr),2) as expansion,round(sum(contraction_mrr),2) as contraction,round(sum(churn_mrr),2) as churn,round(sum(reactivation_mrr),2) as reactivation from marts.fct_mrr_movements where month_start=date '2026-10-01' group by month_start",
+      "rows": [
+        {
+          "month_start": "2026-10-01",
+          "mrr_usd": 169005.99,
+          "opening_mrr": 166424.84,
+          "new_mrr": 8947.68,
+          "expansion": 3646.78,
+          "contraction": -1502.53,
+          "churn": -8510.79,
+          "reactivation": 0.0
+        }
+      ]
+    },
+    "metrics": {
+      "sql": "select sum(won_count)::double/sum(closed_count) as win_rate,avg(days_to_close) as average_sales_cycle from marts.metric_sales_outcomes",
+      "rows": [
+        {
+          "win_rate": 0.2060747663551402,
+          "average_sales_cycle": 25.51857476635522
+        }
+      ]
+    },
+    "first_revisit": {
+      "sql": "select deal_id,stage,entered_at,exited_at from intermediate.int_deal_stage_spells where deal_id=(select min(deal_id) from marts.fct_deals where ever_went_backwards) order by entered_at",
+      "rows": [
+        {
+          "deal_id": "deal_00017",
+          "stage": "lead",
+          "entered_at": "2026-09-13 17:55:39+00:00",
+          "exited_at": "2026-09-19 00:55:39+00:00"
+        },
+        {
+          "deal_id": "deal_00017",
+          "stage": "qualified",
+          "entered_at": "2026-09-19 00:55:39+00:00",
+          "exited_at": "2026-09-30 14:55:39+00:00"
+        },
+        {
+          "deal_id": "deal_00017",
+          "stage": "demo",
+          "entered_at": "2026-09-30 14:55:39+00:00",
+          "exited_at": "2026-10-15 21:55:39+00:00"
+        },
+        {
+          "deal_id": "deal_00017",
+          "stage": "proposal",
+          "entered_at": "2026-10-15 21:55:39+00:00",
+          "exited_at": "2026-10-20 15:55:39+00:00"
+        },
+        {
+          "deal_id": "deal_00017",
+          "stage": "demo",
+          "entered_at": "2026-10-20 15:55:39+00:00",
+          "exited_at": "2026-10-22 15:55:39+00:00"
+        },
+        {
+          "deal_id": "deal_00017",
+          "stage": "proposal",
+          "entered_at": "2026-10-22 15:55:39+00:00",
+          "exited_at": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "selected_nodes": [
+    "model.creator_revenue.fct_orders",
+    "test.creator_revenue.not_null_fct_orders_order_id.4e687af8d0",
+    "test.creator_revenue.not_null_fct_orders_net_revenue_usd.a089840d44",
+    "test.creator_revenue.dbt_expectations_expect_column_values_to_be_between_fct_orders_net_revenue_usd__1000000___10000.718067eb36",
+    "test.creator_revenue.unique_fct_orders_order_id.523ddb6ce5",
+    "test.creator_revenue.orders_reconcile_to_staging"
+  ],
+  "results": 6,
+  "unchanged_sales_model_excluded": true,
+  "deferred_base_relations_exist": true,
+  "status": "passed"
+}

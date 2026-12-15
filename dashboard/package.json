@@ -1,0 +1,21 @@
+{
+  "name": "creator-revenue-dashboard",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "evidence dev --host 127.0.0.1",
+    "sources": "evidence sources --strict",
+    "build": "evidence build:strict",
+    "preview": "vite preview --host 127.0.0.1 --port 3001 --outDir build"
+  },
+  "dependencies": {
+    "@evidence-dev/core-components": "5.4.2",
+    "@evidence-dev/csv": "^1.0.0",
+    "@evidence-dev/evidence": "40.1.8"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "typescript": "5.4.2"
+  }
+}

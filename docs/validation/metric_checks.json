@@ -1,0 +1,22 @@
+{
+  "win_rate": {
+    "metricflow": 0.2060747663551402,
+    "independent_sql": 0.2060747663551402,
+    "generated_sql": "-- Read Elements From Semantic Model 'metric_sales_outcomes'\n-- Metric Time Dimension 'closed_date'\n-- Select: ['__won_deals', '__closed_deals']\n-- Select: ['__won_deals', '__closed_deals']\n-- Aggregate Inputs for Simple Metrics\n-- Compute Metrics via Expressions\n-- Compute Metrics via Expressions\n-- Write to DataTable\nSELECT\n  CAST(SUM(won_count) AS DOUBLE) / CAST(NULLIF(SUM(closed_count), 0) AS DOUBLE) AS win_rate\nFROM \"creator_revenue\".\"marts\".\"metric_sales_outcomes\" metric_sales_outcomes_src_10000"
+  },
+  "average_sales_cycle": {
+    "metricflow": 25.518574766355183,
+    "independent_sql": 25.518574766355183,
+    "generated_sql": "-- Read Elements From Semantic Model 'metric_sales_outcomes'\n-- Metric Time Dimension 'closed_date'\n-- Select: ['__average_sales_cycle']\n-- Select: ['__average_sales_cycle']\n-- Aggregate Inputs for Simple Metrics\n-- Compute Metrics via Expressions\n-- Write to DataTable\nSELECT\n  AVG(days_to_close) AS average_sales_cycle\nFROM \"creator_revenue\".\"marts\".\"metric_sales_outcomes\" metric_sales_outcomes_src_10000"
+  },
+  "pipeline_coverage": {
+    "metricflow": 5.387038126546543,
+    "independent_sql": 5.387038126546543,
+    "generated_sql": "-- Join on MAX(pipeline_date) and [] grouping by None\n-- Select: ['__open_pipeline', '__remaining_target']\n-- Aggregate Inputs for Simple Metrics\n-- Compute Metrics via Expressions\n-- Compute Metrics via Expressions\n-- Write to DataTable\nSELECT\n  CAST(SUM(subq_2.__open_pipeline) AS DOUBLE) / CAST(NULLIF(SUM(subq_2.__remaining_target), 0) AS DOUBLE) AS pipeline_coverage\nFROM (\n  -- Read Elements From Semantic Model 'fct_pipeline_coverage_daily'\n  -- Metric Time Dimension 'pipeline_date'\n  -- Select: ['__open_pipeline', '__remaining_target', 'pipeline_date__day']\n  SELECT\n    DATE_TRUNC('day', pipeline_date) AS pipeline_date__day\n    , targeted_pipeline_usd AS __open_pipeline\n    , remaining_target_usd AS __remaining_target\n  FROM \"creator_revenue\".\"marts\".\"fct_pipeline_coverage_daily\" fct_pipeline_coverage_daily_src_10000\n) subq_2\nINNER JOIN (\n  -- Read Elements From Semantic Model 'fct_pipeline_coverage_daily'\n  -- Metric Time Dimension 'pipeline_date'\n  -- Select: ['__open_pipeline', '__remaining_target', 'pipeline_date__day']\n  -- Filter row on MAX(pipeline_date__day)\n  SELECT\n    MAX(DATE_TRUNC('day', pipeline_date)) AS pipeline_date__day__complete\n  FROM \"creator_revenue\".\"marts\".\"fct_pipeline_coverage_daily\" fct_pipeline_coverage_daily_src_10000\n) subq_4\nON\n  subq_2.pipeline_date__day = subq_4.pipeline_date__day__complete"
+  },
+  "net_revenue_retention": {
+    "metricflow": 0.9617452807204129,
+    "independent_sql": 0.9617452807204129,
+    "generated_sql": "-- Join on MAX(month_start) and [] grouping by None\n-- Select: ['__retained_mrr', '__opening_mrr']\n-- Aggregate Inputs for Simple Metrics\n-- Compute Metrics via Expressions\n-- Compute Metrics via Expressions\n-- Write to DataTable\nSELECT\n  CAST(SUM(subq_2.__retained_mrr) AS DOUBLE) / CAST(NULLIF(SUM(subq_2.__opening_mrr), 0) AS DOUBLE) AS net_revenue_retention\nFROM (\n  -- Read Elements From Semantic Model 'fct_mrr_movements'\n  -- Metric Time Dimension 'month_start'\n  -- Select: ['__retained_mrr', '__opening_mrr', 'month_start__day']\n  SELECT\n    DATE_TRUNC('day', month_start) AS month_start__day\n    , previous_mrr_usd AS __opening_mrr\n    , retained_mrr_usd AS __retained_mrr\n  FROM \"creator_revenue\".\"marts\".\"fct_mrr_movements\" fct_mrr_movements_src_10000\n) subq_2\nINNER JOIN (\n  -- Read Elements From Semantic Model 'fct_mrr_movements'\n  -- Metric Time Dimension 'month_start'\n  -- Select: ['__retained_mrr', '__opening_mrr', 'month_start__day']\n  -- Filter row on MAX(month_start__day)\n  SELECT\n    MAX(DATE_TRUNC('day', month_start)) AS month_start__day__complete\n  FROM \"creator_revenue\".\"marts\".\"fct_mrr_movements\" fct_mrr_movements_src_10000\n) subq_4\nON\n  subq_2.month_start__day = subq_4.month_start__day__complete"
+  }
+}

@@ -1,0 +1,43 @@
+version: 2
+models:
+- name: stg_commerce__products
+  description: 'Grain: one row per product_id. Source-level normalization only.'
+  columns:
+  - name: product_id
+    data_tests:
+    - unique
+    - not_null
+- name: stg_commerce__orders
+  description: 'Grain: one row per order_id. UTC timestamps; source money stays in
+    cents. Latest load wins for order deliveries; equal-load ties use a stable payload
+    hash.'
+  columns:
+  - name: order_id
+    data_tests:
+    - unique
+    - not_null
+  - name: status
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - completed
+          - refunded
+          - disputed
+  - name: currency_code
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - USD
+          - GBP
+          - EUR
+  - name: created_at
+    data_tests:
+    - not_null
+  - name: _loaded_at
+    data_tests:
+    - not_null
+  - name: source_payload_hash
+    data_tests:
+    - not_null

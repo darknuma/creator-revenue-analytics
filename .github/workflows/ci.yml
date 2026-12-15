@@ -1,20 +1,74 @@
-# Starter CI. Level 5 asks you to turn this into proper Slim CI (state:modified+ with deferral).
-name: dbt CI
+name: dbt Slim CI
 on:
   pull_request:
   push:
     branches: [main]
-
+permissions:
+  contents: read
 jobs:
   build:
+    runs-on: ubuntu-latest
+    env:
+      DBT_DATABASE_PATH: ${{ runner.temp }}/creator_ci.duckdb
+      DBT_PROFILES_DIR: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Check out the actual PR base for state and deferred relations
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .ci-baseline
+      - name: Build base relations into the shared CI warehouse
+        if: github.event_name == 'pull_request'
+        working-directory: .ci-baseline
+        run: |
+          python scripts/generate_data.py --seed 42 --scale 0.2
+          # Base branches predating the environment-aware profile still use this isolated profile.
+          cp ../profiles.yml ./profiles.yml
+          dbt deps
+          dbt build
+      - run: python scripts/generate_data.py --seed 42 --scale 0.2
+      - run: dbt deps
+      - run: sqlfluff lint models macros snapshots tests --disable-progress-bar
+      - name: Slim CI against the base manifest, with real deferred relations
+        if: github.event_name == 'pull_request'
+        run: dbt build --select 'state:modified+' --defer --state .ci-baseline/target
+      - name: Full main build
+        if: github.event_name != 'pull_request'
+        run: dbt build
+      - run: dbt docs generate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dbt-artifacts
+          path: |
+            target/manifest.json
+            target/semantic_manifest.json
+            target/run_results.json
+            target/catalog.json
+  dashboard:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
       - run: pip install -r requirements.txt
-      - run: python scripts/generate_data.py --scale 0.2
-      - run: dbt deps --profiles-dir .
-      - run: dbt build --profiles-dir .
-      # - run: sqlfluff lint models   # turn on in Level 5
+      - run: python scripts/generate_data.py --seed 42 --scale 0.2
+      - run: dbt deps --profiles-dir . && dbt build --profiles-dir .
+      - run: python scripts/export_dashboard.py
+      - run: npm ci --no-audit --no-fund
+        working-directory: dashboard
+      - run: npm run sources && npm run build
+        working-directory: dashboard

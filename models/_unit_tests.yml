@@ -1,0 +1,152 @@
+version: 2
+unit_tests:
+- name: mrr_all_movements_including_reactivation
+  description: An independent six-month fixture covers every movement and prevents
+    reactivation being counted as new.
+  model: fct_mrr_movements
+  given:
+  - input: ref('fct_mrr_monthly')
+    format: sql
+    rows: "select 'c:' || month_start as customer_month_id, 'c' as customer_id,\n\
+      \  month_start::date as month_start, amount::double as mrr_usd\nfrom (values\
+      \ ('2026-01-01', 100), ('2026-02-01', 150),\n  ('2026-03-01', 120), ('2026-04-01',\
+      \ 0), ('2026-05-01', 80),\n  ('2026-06-01', 80)) as fixture(month_start, amount)\n"
+  expect:
+    rows:
+    - month_start: '2026-01-01'
+      movement_type: new
+      mrr_change_usd: 100
+      retained_mrr_usd: 0
+      new_mrr: 100
+      expansion_mrr: 0
+      contraction_mrr: 0
+      churn_mrr: 0
+      reactivation_mrr: 0
+    - month_start: '2026-02-01'
+      movement_type: expansion
+      mrr_change_usd: 50
+      retained_mrr_usd: 150
+      new_mrr: 0
+      expansion_mrr: 50
+      contraction_mrr: 0
+      churn_mrr: 0
+      reactivation_mrr: 0
+    - month_start: '2026-03-01'
+      movement_type: contraction
+      mrr_change_usd: -30
+      retained_mrr_usd: 120
+      new_mrr: 0
+      expansion_mrr: 0
+      contraction_mrr: -30
+      churn_mrr: 0
+      reactivation_mrr: 0
+    - month_start: '2026-04-01'
+      movement_type: churn
+      mrr_change_usd: -120
+      retained_mrr_usd: 0
+      new_mrr: 0
+      expansion_mrr: 0
+      contraction_mrr: 0
+      churn_mrr: -120
+      reactivation_mrr: 0
+    - month_start: '2026-05-01'
+      movement_type: reactivation
+      mrr_change_usd: 80
+      retained_mrr_usd: 0
+      new_mrr: 0
+      expansion_mrr: 0
+      contraction_mrr: 0
+      churn_mrr: 0
+      reactivation_mrr: 80
+    - month_start: '2026-06-01'
+      movement_type: unchanged
+      mrr_change_usd: 0
+      retained_mrr_usd: 80
+      new_mrr: 0
+      expansion_mrr: 0
+      contraction_mrr: 0
+      churn_mrr: 0
+      reactivation_mrr: 0
+- name: mrr_annual_quantity_and_midnight_boundary
+  model: fct_mrr_monthly
+  overrides:
+    vars:
+      as_of_date: '2024-02-29'
+  given:
+  - input: ref('stg_billing__customers')
+    rows:
+    - customer_id: c
+      created_at: '2024-01-01 00:00:00+00'
+      currency_code: USD
+  - input: ref('stg_billing__subscriptions')
+    rows:
+    - subscription_id: s1
+      customer_id: c
+      plan_amount_cents: 120000
+      plan_interval: year
+      quantity: 2
+      started_at: '2024-01-10 00:00:00+00'
+      ended_at: '2024-02-01 00:00:00+00'
+    - subscription_id: s2
+      customer_id: c
+      plan_amount_cents: 3000
+      plan_interval: month
+      quantity: 2
+      started_at: '2024-02-01 00:00:00+00'
+      ended_at: null
+  - input: ref('int_fx_rates_daily')
+    rows:
+    - rate_date: '2024-01-31'
+      currency_code: USD
+      usd_per_unit: 1
+    - rate_date: '2024-02-29'
+      currency_code: USD
+      usd_per_unit: 1
+  expect:
+    rows:
+    - customer_id: c
+      month_start: '2024-01-01'
+      mrr_usd: 200
+    - customer_id: c
+      month_start: '2024-02-01'
+      mrr_usd: 60
+- name: owner_team_change_mid_quarter
+  model: fct_deal_owner_team
+  given:
+  - input: ref('fct_deals')
+    rows:
+    - deal_id: before
+      owner_id: 101
+      closed_at: '2026-02-14 23:59:59+00'
+      amount_usd: 100
+    - deal_id: after
+      owner_id: 101
+      closed_at: '2026-02-15 00:00:00+00'
+      amount_usd: 200
+    - deal_id: unknown
+      owner_id: 102
+      closed_at: '2026-02-15 00:00:00+00'
+      amount_usd: 300
+  - input: ref('dim_owner_history')
+    rows:
+    - owner_version_id: v1
+      owner_id: 101
+      team: smb
+      valid_from: '2026-01-01 00:00:00+00'
+      valid_to: '2026-02-15 00:00:00+00'
+    - owner_version_id: v2
+      owner_id: 101
+      team: enterprise
+      valid_from: '2026-02-15 00:00:00+00'
+      valid_to: null
+  expect:
+    rows:
+    - deal_id: before
+      team_at_close: smb
+      has_observed_team_history: true
+    - deal_id: after
+      team_at_close: enterprise
+      has_observed_team_history: true
+    - deal_id: unknown
+      team_at_close: null
+      has_observed_team_history: false
